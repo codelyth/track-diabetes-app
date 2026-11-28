@@ -4,7 +4,7 @@
 > Track glucose measurements, HbA1c results, insulin administration records,
 > and personalized reminders through a compact, easy-to-use interface.
 
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Framework-Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Language-Dart-0175C2?logo=dart&logoColor=white)
@@ -23,10 +23,10 @@ A compact dashboard presents recent records and measurement summaries.
 An Android home-screen widget provides quick access to the latest glucose
 measurement, today's average, and the next planned reminder.
 
-Core features are implemented and have been manually tested on an Android
-emulator and a Samsung Galaxy A36 physical device. Release-build validation
-and distribution preparation are the next steps. The distribution channel
-has not been decided.
+The planned core feature set is complete and has been manually tested
+on an Android emulator and a Samsung Galaxy A36 physical device.
+Release-build validation and distribution preparation remain pending.
+The distribution channel has not yet been decided.
 
 ## ✨ Features
 
