@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/date_range_dialog.dart';
 import '../data/glucose_repository.dart';
 import '../domain/glucose_reading.dart';
 import 'glucose_detail_sheet.dart';
@@ -79,15 +80,11 @@ class _GlucoseRecordsPageState extends State<GlucoseRecordsPage> {
       return;
     }
 
-    final selected = await showDateRangePicker(
+    final selected = await showAppDateRangeDialog(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      initialDateRange: _customRange ?? _range,
-      helpText: 'Tarih Aralığını Seçin',
-      cancelText: 'İptal',
-      confirmText: 'Seç',
-      saveText: 'Uygula',
+      initialRange: _customRange ?? _range,
     );
 
     if (selected == null || !mounted) return;
@@ -154,11 +151,11 @@ class _GlucoseRecordsPageState extends State<GlucoseRecordsPage> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _CountChip(level: GlucoseLevel.inTarget, text: '$targetCount Hedefte'),
-        _CountChip(level: GlucoseLevel.high, text: '$cautionCount Hedef Dışı'),
+        _CountChip(level: GlucoseLevel.inTarget, text: '$targetCount hedefte'),
+        _CountChip(level: GlucoseLevel.high, text: '$cautionCount hedef dışı'),
         _CountChip(
           level: GlucoseLevel.veryHigh,
-          text: '$alertCount Düşük / Çok Yüksek',
+          text: '$alertCount düşük / çok yüksek',
         ),
       ],
     );
@@ -227,7 +224,7 @@ class _GlucoseRecordsPageState extends State<GlucoseRecordsPage> {
                       });
                     },
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Yeniden Dene'),
+                    label: const Text('Yeniden dene'),
                   ),
                 ],
               );
@@ -254,7 +251,7 @@ class _GlucoseRecordsPageState extends State<GlucoseRecordsPage> {
                     Icon(Icons.search_off, size: 40, color: AppColors.primary),
                     SizedBox(height: 12),
                     Text(
-                      'Bu aralıkta kayıt yok.',
+                      'Bu aralıkta kayıt yok',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     SizedBox(height: 8),
@@ -272,8 +269,8 @@ class _GlucoseRecordsPageState extends State<GlucoseRecordsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  '${readings.length} Ölçüm • '
-                  '${_type?.label ?? 'Tüm Türler'}',
+                  '${readings.length} ölçüm • '
+                  '${_type?.label ?? 'Tüm türler'}',
                   style: const TextStyle(color: AppColors.muted),
                 ),
                 const SizedBox(height: 12),

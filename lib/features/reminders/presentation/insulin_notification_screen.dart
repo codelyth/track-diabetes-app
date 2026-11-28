@@ -201,6 +201,12 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
               payload['snoozeScope'] == 'reminder')) {
         throw StateError('Ertelenen bildirimin plan bilgisi eksik.');
       }
+
+      if ((_action == 'skip' || _action == 'complete') && _target == null) {
+        _target = _automaticActionTarget();
+        _fixedDate = true;
+        await _readStatus();
+      }
     } catch (error, stackTrace) {
       debugPrint('[İNSÜLİN BİLDİRİMİ] Ekran yüklenemedi: $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -217,6 +223,59 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
         setState(() => _loading = false);
       }
     }
+
+    if (mounted &&
+        _error == null &&
+        (_action == 'skip' || _action == 'complete') &&
+        _target != null &&
+        _status == null) {
+      await _perform(_action);
+    }
+  }
+
+  NotificationOccurrence _automaticActionTarget() {
+    final location = NotificationOccurrence.locationFor(_timeZoneId);
+    final now = tz.TZDateTime.now(location);
+    var reference = now;
+
+    // Gece yarısını geçen ertelemeyi bildirimin planlandığı ana bağla.
+    if (widget.payload['kind'] == 'snooze') {
+      final milliseconds = widget.payload['scheduledAtMs'];
+      if (milliseconds is! int) {
+        throw StateError(
+          'Bu bildirimin planı doğrulanamadı. İnsülin takibini açın.',
+        );
+      }
+      reference = tz.TZDateTime.fromMillisecondsSinceEpoch(
+        location,
+        milliseconds,
+      );
+      if (reference.isAfter(now)) {
+        throw StateError('Bu bildirimin zamanı henüz gelmedi.');
+      }
+    }
+
+    final daysBack = (reference.weekday - _weekday + 7) % 7;
+    var date = DateTime(
+      reference.year,
+      reference.month,
+      reference.day - daysBack,
+    );
+    var target = _targetForDate(date);
+    if (target.scheduledAt.isAfter(reference)) {
+      date = DateTime(date.year, date.month, date.day - 7);
+      target = _targetForDate(date);
+    }
+
+    // Tekrarlayan eski bildirimlerde yanlış haftayı otomatik işaretleme.
+    if (!_validTarget(target) ||
+        now.difference(target.scheduledAt) >= const Duration(days: 1)) {
+      throw StateError(
+        'Bu eski bildirimin planı otomatik doğrulanamıyor. '
+        'İlgili günü insülin takibinden kontrol edin.',
+      );
+    }
+    return target;
   }
 
   bool _validTarget(NotificationOccurrence target) {
@@ -315,7 +374,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
         ),
         lastDate: DateTime(now.year, now.month, now.day),
         selectableDayPredicate: _selectableDate,
-        helpText: 'Bildirimin ait olduğu plan gününü seçin.',
+        helpText: 'Bildirimin ait olduğu plan gününü seçin',
         cancelText: 'Vazgeç',
         confirmText: 'Bu günü seç',
       );
@@ -480,7 +539,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
             canPop: false,
             child: AlertDialog(
               icon: const Icon(Icons.snooze_outlined),
-              title: const Text('Hatırlatıcı ertelendi.'),
+              title: const Text('Hatırlatıcı ertelendi'),
               content: Text(
                 '$date günü saat $time için bildirim '
                 'cihazda kayıtlı.\n\n'
@@ -527,7 +586,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: !_busy,
-          title: const Text('İnsülin Hatırlatıcısı'),
+          title: const Text('İnsülin hatırlatıcısı'),
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -548,7 +607,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        _fixedDate ? 'İnsülin Planı' : 'İnsülin Takibi',
+                        _fixedDate ? 'İnsülin planı' : 'İnsülin takibi',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 12),
@@ -575,7 +634,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                         icon: const Icon(Icons.calendar_today_outlined),
                         label: Text(
                           target == null
-                              ? 'Kayıt İçin Plan Tarihini Seç'
+                              ? 'Kayıt için plan tarihini seç'
                               : '${target.dateLabel} · ${target.timeLabel}',
                         ),
                       ),
@@ -602,7 +661,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                                 ? null
                                 : () => _perform('complete'),
                             icon: const Icon(Icons.check),
-                            label: const Text('Yapılan Uygulamayı Kaydet'),
+                            label: const Text('Yapılan uygulamayı kaydet'),
                           ),
                         if (_action == 'skip' || _action == 'open') ...[
                           const SizedBox(height: 8),
@@ -610,9 +669,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                             onPressed: _busy || target == null
                                 ? null
                                 : () => _perform('skip'),
-                            child: const Text(
-                              'Seçilen planı Atlandı olarak onayla.',
-                            ),
+                            child: const Text('Atlandı Olarak Kaydet'),
                           ),
                         ],
                         if (_action == 'snooze' || _action == 'open') ...[
@@ -622,8 +679,8 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                             icon: const Icon(Icons.snooze),
                             label: Text(
                               target == null
-                                  ? 'Bildirimi 10 Dakika Ertele'
-                                  : 'Bu planı 10 Dakika Ertele',
+                                  ? 'Bildirimi 10 dakika ertele'
+                                  : 'Bu planı 10 dakika ertele',
                             ),
                           ),
                         ],
@@ -646,7 +703,7 @@ class _InsulinNotificationScreenState extends State<InsulinNotificationScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: _busy ? null : _load,
-                        child: const Text('Tekrar Dene'),
+                        child: const Text('Tekrar dene'),
                       ),
                     ],
                     const SizedBox(height: 20),
