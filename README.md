@@ -23,9 +23,10 @@ A compact dashboard presents recent records and measurement summaries.
 An Android home-screen widget provides quick access to the latest glucose
 measurement, today's average, and the next planned reminder.
 
-The project is under active development. Current development and emulator
-testing focus on Android. Broader physical-device and release validation
-are still pending.
+Core features are implemented and have been manually tested on an Android
+emulator and a Samsung Galaxy A36 physical device. Release-build validation
+and distribution preparation are the next steps. The distribution channel
+has not been decided.
 
 ## ✨ Features
 
@@ -53,6 +54,9 @@ device. Interrupted-deletion recovery remains a separate pending test.
 - Measurement date, time, and optional notes.
 - Record editing and deletion.
 - Date-range and measurement-type filters.
+- Custom date-range entry in `DD/MM/YYYY` format with automatic slash insertion.
+- Numeric keyboard input and an alternative calendar selection.
+- Validation of calendar dates, permitted dates, and start/end ordering.
 - Tabular records and measurement details.
 - Automatic classification based on the measurement value and type.
 - Green, orange, and red value, row, and status-label styling.
@@ -130,15 +134,23 @@ since an average can hide both low and high measurements.
 - Local notification scheduling on Android.
 - Exact scheduling when the required access is available.
 - Approximate scheduling fallback when exact scheduling is unavailable.
-- Notification permission controls and test notifications.
+- A one-time notification-permission introduction after sign-in on each device.
+- A "Not now" option without repeated prompts on subsequent sign-ins.
+- A dedicated notification settings screen for notification and exact alarm access.
+- Permission warnings in Reminders only when the relevant access is disabled.
+- No test-notification controls in the user interface.
 - Explicit 24-hour display for upcoming reminder times.
 - Notification interactions open the corresponding glucose-entry form
   or insulin tracking screen.
 - Account and current-reminder validation before record actions.
 - Insulin notification buttons for completed, skipped, and snooze actions.
-- Completed insulin actions open the administration-entry flow;
+- Completed and skipped notification actions automatically select the plan
+  without asking the user to choose its date.
+- Completed actions open the administration-entry form directly;
   a completion is recorded only after the entry is saved.
-- Skipped actions use the insulin plan-confirmation flow.
+- Leaving the administration-entry form without saving leaves the plan unmarked.
+- Skipped actions record the selected plan as skipped without a second confirmation.
+- Existing completed or skipped states do not create duplicate submissions.
 - Ten-minute snoozing directly from the notification without selecting
   a plan date or providing a second confirmation.
 - Snooze time calculated from when the scheduling operation runs.
@@ -151,10 +163,16 @@ since an average can hide both low and high measurements.
 Notification interactions do not automatically create glucose or insulin
 administration records.
 
-Insulin record actions retain plan-date confirmation when the notification
-is not already linked to a specific occurrence. Snoozing a reminder alone
-does not require choosing a date and does not mark a plan as completed or
-skipped. Previously linked snoozes preserve their occurrence association.
+Insulin notification actions use the encoded occurrence when available.
+For notifications without an occurrence date, the application derives the
+most recent matching plan using the reminder's weekday, time, and time zone.
+The fallback rejects plans at least 24 hours old and plans that fail current
+reminder validation, directing the user to insulin tracking instead.
+
+Snoozing does not mark a plan as completed or skipped. Previously linked
+snoozes preserve their occurrence association. Automatic selection applies
+to the notification action buttons; opening the notification body can still
+show the insulin tracking screen.
 
 The dashboard and widget compare valid snoozes with normal recurrences and
 show the earliest upcoming candidate. A snoozed reminder does not replace
@@ -183,9 +201,9 @@ and displayed information may remain unchanged until the next refresh.
 
 - Current profile name and email display.
 - Profile editing and password changes.
-- Notification permission status.
-- Exact alarm access status.
-- Links to Android notification settings.
+- A single entry point to notification settings.
+- Notification and exact alarm access status with contextual permission buttons.
+- Links to Android notification settings and status refresh on returning to the app.
 - Home-screen widget instructions.
 - Sign-out and account-deletion entry points.
 
@@ -203,8 +221,8 @@ and displayed information may remain unchanged until the next refresh.
   `android/app/src/main/res/values/widget_typography.xml`.
 
 Android widgets use native layouts, so their font dimensions are managed
-separately from Flutter's typography. Broader large-text and physical-device
-layout testing remains pending.
+separately from Flutter's typography. Layouts have been checked on the tested
+physical device; broader small-screen and large-text coverage remains pending.
 
 ## 🛠️ Technology Stack
 
@@ -218,6 +236,7 @@ layout testing remains pending.
 | Notifications | flutter_local_notifications |
 | Time zones | timezone and flutter_timezone |
 | Home-screen widget integration | home_widget |
+| Local permission-introduction preference | shared_preferences |
 | Native widget | Kotlin and Android XML layouts |
 | Charts | Flutter CustomPainter |
 | Linked record operations | Firestore transactions |
@@ -234,9 +253,11 @@ lib/
 ├── firebase_options.dart
 ├── core/
 │   ├── notifications/
-│   └── theme/
-│       ├── app_theme.dart
-│       └── app_typography.dart
+│   ├── theme/
+│   │   ├── app_theme.dart
+│   │   └── app_typography.dart
+│   └── widgets/
+│       └── date_range_dialog.dart
 └── features/
     ├── auth/
     ├── glucose/
@@ -395,10 +416,17 @@ flutter run -d YOUR_DEVICE_ID
 
 ### 6. Configure Notifications
 
-Open the Reminders section and grant notification permission.
+After sign-in, a one-time introduction offers notification permission
+when notifications are not already enabled. Users may choose **Not now**.
+The introduction preference is stored locally on the device.
 
-For more precise delivery, enable exact alarm access when available.
-Check the next planned date and time before testing a reminder.
+Permissions can subsequently be managed through
+**Settings → Notification settings**. Enable notification permission and,
+for more precise delivery, exact alarm access when available. Returning
+from Android settings refreshes the displayed permission status.
+
+Create a reminder a few minutes ahead and check its next planned date and
+time. The application no longer exposes separate test-notification buttons.
 
 ### 7. Add the Home-Screen Widget
 
@@ -459,13 +487,24 @@ Manual emulator checks have covered:
 - Preservation of a snooze time across hot restart.
 - Settings navigation after correcting the ListTile Material surface.
 
-These are manual checks on the tested setup, not a complete device or
-security test matrix.
+### Physical-Device Validation
+
+The real-device test round was completed on a **Samsung Galaxy A36**.
+The test session covered the main application flows, notification and
+snooze behavior, and home-screen widget behavior. During this round,
+custom date input and insulin notification plan selection were refined.
+
+Custom date entry now inserts slashes automatically, and the insulin
+notification action buttons no longer require manual plan-date selection.
+
+These are manual checks on the tested setups, not a complete device or
+security test matrix. They do not establish support for every Android
+version or manufacturer. Release-build validation remains separate.
 
 Still pending:
 
 - Interrupted account-deletion recovery.
-- Broader physical-device testing.
+- Additional Android devices and manufacturer-specific battery restrictions.
 - Reboot, time-zone, and daylight-saving scenarios.
 - Expanded automated Firestore rule and concurrency tests.
 
@@ -514,21 +553,29 @@ notification delivery or all Firestore access-control behavior.
 - [x] Protection against replaying consumed notification actions on hot restart.
 - [x] Compact Android home-screen widget.
 - [x] Profile editing and password changes.
-- [x] Notification permission settings.
+- [x] Centralized notification permission settings.
+- [x] One-time permission introduction after sign-in.
+- [x] Removal of test-notification controls from the user interface.
 - [x] In-app completed/skipped insulin reminder tracking.
 - [x] Resumable account-deletion implementation.
 - [x] Successful account-deletion validation with a disposable account.
 - [x] Notification actions linked to insulin completion/skip tracking flows.
 - [x] Centralized Flutter and native-widget typography.
 - [x] Settings ListTile Material rendering fix.
+- [x] Automatic slash formatting and validation for custom date ranges.
+- [x] Automatic plan selection for completed/skipped insulin notification actions.
+- [x] Manual physical-device test round on Samsung Galaxy A36.
 - [ ] Interrupted account-deletion recovery validation.
 - [ ] Historical tracking of unanswered insulin reminder occurrences.
 - [ ] Additional notification and widget privacy controls.
-- [ ] Broader physical-device, reboot, and time-zone testing.
+- [ ] Additional-device coverage and explicit reboot, time-zone, and daylight-saving checks.
 - [ ] Expanded automated tests, including Firestore access rules.
 - [ ] Broader small-screen and large-text layout validation.
 - [ ] Optional record export to CSV or PDF.
-- [ ] Release signing and Google Play preparation.
+- [ ] Release-build validation and signing.
+- [ ] Final application icon, branding, and version metadata.
+- [ ] Privacy documentation and distribution preparation.
+- [ ] Select a distribution channel; Google Play is optional.
 
 ## ℹ️ Scope
 
